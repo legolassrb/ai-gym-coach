@@ -191,14 +191,6 @@ table.lifts th, table.lifts td { padding: 8px 4px; border-bottom: 1px solid var(
 table.lifts th { color: var(--muted); font-weight: 600; }
 table.lifts td.n, table.lifts th.n { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* ---------- exercise sketches ---------- */
-.sketch { width: 96px; height: 64px; flex: none; background: var(--surface-2); border-radius: var(--r-sm); }
-.sketch.sm { width: 48px; height: 32px; }
-.sketch .body { stroke: var(--text); stroke-width: 3; }
-.sketch .body.ghost { stroke-width: 1.4; opacity: .35; }
-.sketch .gear { stroke: var(--chart); stroke-width: 2.5; }
-.sketch .ground { stroke: var(--muted); stroke-width: 1.5; opacity: .5; stroke-dasharray: 6 4; }
-
 /* ---------- settings / admin ---------- */
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .theme-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font-size: 13px; }

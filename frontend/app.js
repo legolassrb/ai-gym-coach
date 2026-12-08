@@ -1,5 +1,5 @@
 // AI Gym Coach — PWA frontend (no build step)
-import { sketchSvg } from "./sketches.js";
+import { figureSvg, movementFor } from "./figures.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
@@ -465,7 +465,7 @@ function renderTrain() {
     </nav>
 
     <section class="card lg">
-      <div class="ex-head">${sketchSvg(ex.name, ex.movement)}
+      <div class="ex-head">${figureSvg(movementFor(ex.name, ex.movement), { label: ex.name })}
         <div class="grow"><div class="label">Exercise ${i + 1} of ${plan.exercises.length}</div><h2>${esc(ex.name)}</h2></div></div>
       <div class="ex-facts">
         <div>Target<strong>${esc(ex.sets)} × ${esc(ex.reps)}${ex.target_weight != null ? ` @ ${esc(ex.target_weight)}` : ""}</strong></div>
@@ -570,7 +570,7 @@ function workoutItem(w, { showUser = false } = {}) {
         <div class="muted">${label(w.location)}${showUser ? ` · ${esc(w.username ?? "unassigned")}` : ""}</div></div>
         <span class="muted mono">${esc(w.date)}</span></div>
         <div class="muted" style="margin-top:4px">${plural(w.exercises.length, "exercise")} · ${plural(w.exercises.reduce((n, e) => n + e.sets.length, 0), "set")}${w.duration_min ? ` · ${w.duration_min} min` : ""}</div></summary>
-      <ul>${w.exercises.map((e) => `<li>${sketchSvg(e.name, movement(e.name), "sm")}
+      <ul>${w.exercises.map((e) => `<li>${figureSvg(movementFor(e.name, movement(e.name)), { size: "sm", animate: false, label: e.name })}
         <span><strong>${esc(e.name)}</strong> — ${e.sets.map((s) => `${s.reps}×${s.weight ?? "BW"}`).join(", ")}</span></li>`).join("")}</ul>
       ${w.notes ? `<p class="muted">Notes: ${esc(w.notes)}</p>` : ""}
       <button class="btn-danger small-btn" data-action="delete" data-id="${w.id}" style="margin-top:8px">Delete</button>

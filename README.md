@@ -74,19 +74,23 @@ Anyone can create an account. Each user has their own settings, history and prog
 - Because sign-up is open, normal users can make `PLAN_DAILY_LIMIT` Claude plans per 24 hours (default 20).
   Set it under `[vars]` in `wrangler.toml` to change it.
 
-## Exercise sketches
+## Exercise figures
 
-Every exercise card shows a hand-drawn style sketch from `frontend/sketches.js`. All sketches use one
-stick figure, canvas and pencil filter, so they look the same across workouts. Claude tags each planned
-exercise with a `movement` pattern (squat, hinge, press, pull, ...). Older logs fall back to keyword
-matching on the exercise name.
+Every exercise shows an animated figure from `frontend/figures.js`: an athlete (body, t-shirt, shorts,
+shoes) built from a few body points, easing between a start and an end pose for each movement pattern.
+The muscles the movement works are highlighted in the theme's accent. Colours come from CSS variables in
+`frontend/figures.css`, so every theme restyles the figure (Cyberpunk draws a hologram outline, Brutalist
+a black outline with a hard shadow). One shared loop animates all figures on screen. The History list
+shows the finished position without animation, and figures stay still when the device asks for reduced
+motion. Claude tags each planned exercise with a `movement` pattern (squat, hinge, press, pull, ...).
+Older logs fall back to keyword matching on the exercise name.
 
 ## How planning works
 
 `POST /api/plan` works out the next day in your split rotation (based on the last completed workout).
 It sends Claude your settings, equipment for today's location, available time, today's notes, your last
 12 workouts and your best lifts. Claude answers through a strict tool call (`submit_workout_plan`), so the
-plan always arrives as structured JSON with exercises (including a movement pattern for the sketch), sets,
+plan always arrives as structured JSON with exercises (including a movement pattern for the figure), sets,
 reps, target weight, rest, estimated time and coach notes. When you tap **Finish & save**, the plan becomes a completed workout with the sets you ticked.
 
 ## API

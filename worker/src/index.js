@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS = {
   notes: "",
 };
 
-// Movement patterns the frontend has a sketch for.
+// Movement patterns the frontend has an animated figure for.
 export const MOVEMENTS = [
   "squat", "hinge", "lunge", "horizontal_press", "vertical_press", "push_up", "horizontal_pull",
   "vertical_pull", "curl", "triceps", "lateral_raise", "calf", "core", "carry", "cardio", "mobility",

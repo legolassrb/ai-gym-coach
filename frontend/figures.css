@@ -1,0 +1,58 @@
+/* ---------- animated exercise figures (see figures.js) ---------- */
+.fig { width: 120px; height: 80px; flex: none; background: var(--surface-2); border-radius: var(--r-sm); }
+.fig.sm { width: 54px; height: 36px; }
+.fig .floor { stroke: var(--muted); stroke-width: 3; stroke-linecap: round; opacity: .5; fill: none; }
+.fig .skin { fill: var(--fig-skin); }       .fig .skin.b { fill: var(--fig-skin-b); }
+.fig .shirt { fill: var(--fig-shirt); }     .fig .shirt.b { fill: var(--fig-shirt-b); }
+.fig .shorts { fill: var(--fig-shorts); }   .fig .shorts.b { fill: var(--fig-shorts-b); }
+.fig .shoe { fill: var(--fig-shoe); }       .fig .shoe.b { fill: var(--fig-shoe-b); }
+.fig .hair { fill: var(--fig-hair); }
+.fig .equip { fill: var(--fig-equip); }
+.fig .bench { fill: var(--fig-bench); }
+.fig .hole { fill: var(--surface-2); }
+.fig .hi { fill: var(--fig-hi); opacity: var(--fig-hi-op); }
+.fig .sil { display: none; }
+
+:root, [data-theme="main"] {
+  --fig-skin: #C99A7A; --fig-skin-b: #A87D60; --fig-hair: #2A2522;
+  --fig-shirt: #3A3F47; --fig-shirt-b: #2A2E34; --fig-shorts: #1B1D21; --fig-shorts-b: #141518;
+  --fig-shoe: #E6E8EB; --fig-shoe-b: #9A9EA6; --fig-equip: #9A9EA6; --fig-bench: #2E3238;
+  --fig-hi: #C6F432; --fig-hi-op: .38;
+}
+[data-theme="pastel"] {
+  --fig-skin: #EBC0A3; --fig-skin-b: #D6A487; --fig-hair: #5A4A6E;
+  --fig-shirt: #B9A3F0; --fig-shirt-b: #A08AD8; --fig-shorts: #7FCFB3; --fig-shorts-b: #68B79B;
+  --fig-shoe: #2B2540; --fig-shoe-b: #5A5470; --fig-equip: #2B2540; --fig-bench: #E6E0F0;
+  --fig-hi: #6A45D8; --fig-hi-op: .35;
+}
+[data-theme="forest"] {
+  --fig-skin: #B9876A; --fig-skin-b: #9A6E54; --fig-hair: #2B231C;
+  --fig-shirt: #5E7A6C; --fig-shirt-b: #4A6356; --fig-shorts: #24392F; --fig-shorts-b: #1C2E26;
+  --fig-shoe: #F1EDE2; --fig-shoe-b: #B9B4A6; --fig-equip: #F1EDE2; --fig-bench: #2C4A3D;
+  --fig-hi: #E8C07D; --fig-hi-op: .5;
+}
+[data-theme="frost"] {
+  --fig-skin: #D7A88A; --fig-skin-b: #BF8F72; --fig-hair: #3A2E28;
+  --fig-shirt: #0F2233; --fig-shirt-b: #24384A; --fig-shorts: #4F6275; --fig-shorts-b: #3E5062;
+  --fig-shoe: #FFFFFF; --fig-shoe-b: #D3DEE8; --fig-equip: #0F2233; --fig-bench: #D3DEE8;
+  --fig-hi: #4D85FF; --fig-hi-op: .5;
+}
+/* Brutalist: flat colours, one thick black outline round the whole body, hard black shadow */
+[data-theme="brutal"] {
+  --fig-skin: #F2C4A0; --fig-skin-b: #D9A882; --fig-hair: #111111;
+  --fig-shirt: #FFFFFF; --fig-shirt-b: #E8E8E8; --fig-shorts: #111111; --fig-shorts-b: #333333;
+  --fig-shoe: #FF5C39; --fig-shoe-b: #D94A2B; --fig-equip: #111111; --fig-bench: #111111;
+  --fig-hi: #FF5C39; --fig-hi-op: .6;
+}
+[data-theme="brutal"] .fig .sil-shadow,
+[data-theme="brutal"] .fig .sil-outline { display: inline; fill: #111; stroke: #111; stroke-width: 5; stroke-linejoin: round; }
+[data-theme="brutal"] .fig .floor { stroke: #111; opacity: 1; }
+/* Cyberpunk: glowing hologram — outer outline only, translucent fill, magenta muscles and gear */
+[data-theme="cyber"] { --fig-hi: #FF2BD6; --fig-hi-op: .4; --fig-equip: #FF2BD6; --fig-bench: #2B2640; }
+[data-theme="cyber"] .fig { filter: drop-shadow(0 0 4px rgba(0, 240, 255, .5)); }
+[data-theme="cyber"] .fig .part, [data-theme="cyber"] .fig .hole { display: none; }
+[data-theme="cyber"] .fig .sil-holo-line { display: inline; fill: none; stroke: #00F0FF; stroke-width: 3; stroke-linejoin: round; }
+[data-theme="cyber"] .fig .sil-holo-bg { display: inline; fill: var(--surface-2); }
+[data-theme="cyber"] .fig .sil-holo-fill { display: inline; fill: rgba(0, 240, 255, .10); }
+[data-theme="cyber"] .fig .equip, [data-theme="cyber"] .fig .bench { fill: none; stroke: var(--fig-equip); stroke-width: 2.2; }
+[data-theme="cyber"] .fig .bench { stroke: var(--fig-bench); }
