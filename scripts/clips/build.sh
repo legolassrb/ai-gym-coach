@@ -36,7 +36,11 @@ for mv in $(jq -r 'keys[]' "$cfg"); do
     html="$(curl -fsSL "$page")" || { echo "   skip: page not reachable"; continue; }
     if grep -qi "Restricted License" <<<"$html"; then echo "   skip: Restricted licence (personal use only)"; continue; fi
     if ! grep -qi "Free License" <<<"$html"; then echo "   skip: couldn't confirm the Free licence on the page"; continue; fi
-    curl -fsSL "https://assets.mixkit.co/videos/$id/$id-720.mp4" -o "$tmp/in.mp4" || { echo "   skip: download failed"; continue; }
+    # Use the 720p file the page itself links to (newer clips live under /active_storage/...);
+    # fall back to the older /videos/<id>/<id>-720.mp4 pattern.
+    url="$(grep -oE "https://assets\.mixkit\.co/[^\"' ]*/$id[^\"' ]*-720\.mp4" <<<"$html" | head -1 || true)"
+    url="${url:-https://assets.mixkit.co/videos/$id/$id-720.mp4}"
+    curl -fsSL "$url" -o "$tmp/in.mp4" || { echo "   skip: download failed ($url)"; continue; }
   fi
   ffmpeg -v error -y -ss "$start" -t "$secs" -i "$tmp/in.mp4" \
     -filter_complex "[0:v]fps=24,scale=-2:360,crop='min(iw,480)':360,setsar=1,split[f][b];[b]reverse[r];[f][r]concat=n=2:v=1:a=0,format=yuv420p[v]" \
