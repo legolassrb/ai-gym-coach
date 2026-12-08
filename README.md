@@ -85,6 +85,24 @@ shows the finished position without animation, and figures stay still when the d
 motion. Claude tags each planned exercise with a `movement` pattern (squat, hinge, press, pull, ...).
 Older logs fall back to keyword matching on the exercise name.
 
+## Exercise visuals: figure or real person
+
+**Settings → Exercise visuals** switches the live workout between the animated figure and a short
+real-person clip. The choice is stored on the device, like the theme. Movements without a clip, and
+History, always show the figure.
+
+Clips are free Mixkit stock videos (Mixkit Stock Video Free License), trimmed into short silent loops
+that play forward then backward so they repeat seamlessly. To add or change clips:
+
+1. Edit `scripts/clips/clips.json`: one entry per movement type with the Mixkit video `id`, its `page`
+   URL, and `start` / `seconds` for the part of the video to use.
+2. Run **Actions → Build exercise clips → Run workflow** (optionally for one movement). It checks each
+   page shows the Free (not Restricted) licence, downloads and trims the clips into `frontend/clips/`,
+   commits them and redeploys Pages.
+
+Locally: `bash scripts/clips/build.sh [movement]` (needs curl, ffmpeg and jq). Set `"src"` on an entry
+to use a video file you downloaded yourself instead.
+
 ## How planning works
 
 `POST /api/plan` works out the next day in your split rotation (based on the last completed workout).

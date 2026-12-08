@@ -1,5 +1,6 @@
 // AI Gym Coach — PWA frontend (no build step)
 import { figureSvg, movementFor } from "./figures.js";
+import { getVisuals, setVisuals, hasClip, clipCard, visualsPicker, PLAY, PAUSE } from "./visuals.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
@@ -444,6 +445,8 @@ function renderTrain() {
   }
   const i = state.exIdx;
   const ex = plan.exercises[i];
+  const mv = movementFor(ex.name, ex.movement);
+  const showClip = getVisuals() === "real" && hasClip(mv);
   const log = s.log[i];
   const cur = log.sets.findIndex((x) => !x.done);
   const nextSet = cur === -1 ? null : log.sets[cur];
@@ -465,7 +468,8 @@ function renderTrain() {
     </nav>
 
     <section class="card lg">
-      <div class="ex-head">${figureSvg(movementFor(ex.name, ex.movement), { label: ex.name })}
+      ${showClip ? clipCard(mv, ex.name) : ""}
+      <div class="ex-head">${showClip ? "" : figureSvg(mv, { label: ex.name })}
         <div class="grow"><div class="label">Exercise ${i + 1} of ${plan.exercises.length}</div><h2>${esc(ex.name)}</h2></div></div>
       <div class="ex-facts">
         <div>Target<strong>${esc(ex.sets)} × ${esc(ex.reps)}${ex.target_weight != null ? ` @ ${esc(ex.target_weight)}` : ""}</strong></div>
@@ -677,6 +681,10 @@ function renderSettings() {
       </div>
       <p class="muted">The home-screen icon follows the theme you pick before tapping Add to Home Screen.</p>
     </section>
+    <section class="card stack">
+      <div class="row between"><h3>Exercise visuals</h3><span class="muted">Live workout</span></div>
+      ${visualsPicker()}
+    </section>
     ${s ? `<section class="card stack">
       <h3>Training</h3>
       <div><label class="label" for="s-split">Split</label><select id="s-split">
@@ -758,6 +766,15 @@ view.addEventListener("click", async (ev) => {
   if (a === "start") return switchTab("train");
   if (a === "range") { state.range = Number(btn.dataset.v); return render(); }
   if (a === "theme") { window.gcTheme.choose(btn.dataset.v); return render(); }
+  if (a === "visuals") { setVisuals(btn.dataset.v); return render(); }
+  if (a === "clip-toggle") {
+    const video = btn.closest(".clip")?.querySelector("video");
+    if (!video) return;
+    if (video.paused) video.play().catch(() => {}); else video.pause();
+    btn.innerHTML = video.paused ? PLAY : PAUSE;
+    btn.setAttribute("aria-label", `${video.paused ? "Play" : "Pause"} clip`);
+    return;
+  }
 
   if (a === "jump") { state.exIdx = Number(btn.dataset.i); window.scrollTo(0, 0); return render(); }
   if (a === "rest-skip") return stopRest();
