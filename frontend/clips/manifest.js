@@ -6,6 +6,12 @@ export const CLIPS = {
     "page": "https://mixkit.co/free-stock-video/young-woman-jogging-head-on-outdoors-40776/",
     "credit": "Mixkit"
   },
+  "horizontal_press": {
+    "file": "horizontal_press.mp4",
+    "poster": "horizontal_press.jpg",
+    "page": "https://mixkit.co/free-stock-video/man-doing-bench-press-at-the-gym-100543/",
+    "credit": "Mixkit"
+  },
   "lunge": {
     "file": "lunge.mp4",
     "poster": "lunge.jpg",
@@ -28,6 +34,12 @@ export const CLIPS = {
     "file": "squat.mp4",
     "poster": "squat.jpg",
     "page": "https://mixkit.co/free-stock-video/woman-doing-squats-752/",
+    "credit": "Mixkit"
+  },
+  "vertical_press": {
+    "file": "vertical_press.mp4",
+    "poster": "vertical_press.jpg",
+    "page": "https://mixkit.co/free-stock-video/man-working-out-on-a-shoulder-press-machine-in-the-100533/",
     "credit": "Mixkit"
   },
   "vertical_pull": {
