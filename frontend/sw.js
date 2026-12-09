@@ -1,6 +1,6 @@
 // Caches the app shell so the PWA opens instantly and offline. API calls always go to the network.
-const CACHE = "gym-coach-v7";
-const SHELL = ["./", "index.html", "theme.css", "styles.css", "theme.js", "app.js", "figures.js", "figures.css", "visuals.js", "clips/manifest.js", "charts.js", "manifest.json", "apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "gym-coach-v8";
+const SHELL = ["./", "index.html", "theme.css", "styles.css", "theme.js", "app.js", "figures.js", "figures.css", "visuals.js", "charts.js", "manifest.json", "apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,8 +18,6 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
-  // Video uses range requests, which the Cache API can't store: let the browser's HTTP cache handle clips.
-  if (url.pathname.includes("/clips/") && !url.pathname.endsWith("manifest.js")) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

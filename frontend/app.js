@@ -1,6 +1,6 @@
 // AI Gym Coach — PWA frontend (no build step)
 import { figureSvg, movementFor } from "./figures.js";
-import { getVisuals, setVisuals, hasClip, clipCard, visualsPicker, toggleClip } from "./visuals.js";
+import { getVisuals, setVisuals, hasSketch, sketchCard, visualsPicker } from "./visuals.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
@@ -446,7 +446,7 @@ function renderTrain() {
   const i = state.exIdx;
   const ex = plan.exercises[i];
   const mv = movementFor(ex.name, ex.movement);
-  const showClip = getVisuals() === "real" && hasClip(mv);
+  const showSketch = getVisuals() === "real" && hasSketch(mv);
   const log = s.log[i];
   const cur = log.sets.findIndex((x) => !x.done);
   const nextSet = cur === -1 ? null : log.sets[cur];
@@ -468,8 +468,8 @@ function renderTrain() {
     </nav>
 
     <section class="card lg">
-      ${showClip ? clipCard(mv, ex.name) : ""}
-      <div class="ex-head">${showClip ? "" : figureSvg(mv, { label: ex.name })}
+      ${showSketch ? sketchCard(mv, ex.name) : ""}
+      <div class="ex-head">${showSketch ? "" : figureSvg(mv, { label: ex.name })}
         <div class="grow"><div class="label">Exercise ${i + 1} of ${plan.exercises.length}</div><h2>${esc(ex.name)}</h2></div></div>
       <div class="ex-facts">
         <div>Target<strong>${esc(ex.sets)} × ${esc(ex.reps)}${ex.target_weight != null ? ` @ ${esc(ex.target_weight)}` : ""}</strong></div>
@@ -767,7 +767,6 @@ view.addEventListener("click", async (ev) => {
   if (a === "range") { state.range = Number(btn.dataset.v); return render(); }
   if (a === "theme") { window.gcTheme.choose(btn.dataset.v); return render(); }
   if (a === "visuals") { setVisuals(btn.dataset.v); return render(); }
-  if (a === "clip-toggle") return toggleClip(btn);
 
   if (a === "jump") { state.exIdx = Number(btn.dataset.i); window.scrollTo(0, 0); return render(); }
   if (a === "rest-skip") return stopRest();

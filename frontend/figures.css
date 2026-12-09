@@ -57,27 +57,35 @@
 [data-theme="cyber"] .fig .equip, [data-theme="cyber"] .fig .bench { fill: none; stroke: var(--fig-equip); stroke-width: 2.2; }
 [data-theme="cyber"] .fig .bench { stroke: var(--fig-bench); }
 
-/* ---------- exercise visuals: settings picker + real-person clips (see visuals.js) ---------- */
+/* ---------- exercise visuals: settings picker + pencil-sketch panels (see visuals.js) ---------- */
 .visual-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .visual-opt { display: flex; flex-direction: column; gap: 4px; padding: 8px; text-align: left; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font-size: 13px; line-height: 1.35; }
 .visual-opt[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent-text); }
 .visual-opt strong { font-size: 14px; margin-top: 4px; }
-.visual-opt .fig, .visual-opt .clip-prev { width: 100%; height: 96px; border-radius: calc(var(--r-sm) - 4px); background: var(--bg); object-fit: cover; display: block; }
-.visual-opt .clip-prev.empty { display: flex; align-items: center; justify-content: center; color: var(--muted); }
-.visual-opt .clip-prev.empty svg { width: 30px; height: 30px; }
+.visual-opt .fig { width: 100%; height: 96px; border-radius: calc(var(--r-sm) - 4px); background: var(--bg); display: block; }
+.visual-opt .sketch-prev { display: flex; gap: 4px; height: 96px; }
+.visual-opt .sketch-prev img { width: 50%; height: 96px; object-fit: cover; border-radius: 6px; border: var(--sk-frame); }
 
-.clip { position: relative; margin: 0 0 10px; cursor: pointer; aspect-ratio: 4 / 3; border-radius: var(--r-sm); overflow: hidden; background: var(--surface-2); }
-.clip video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.clip::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--clip-tint, transparent); mix-blend-mode: var(--clip-blend, normal); }
-.clip-tag { position: absolute; left: 10px; top: 10px; z-index: 1; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--bg); color: var(--accent-text); }
-.clip-play { position: absolute; right: 10px; bottom: 10px; z-index: 1; width: 44px; height: 44px; border-radius: 22px; background: var(--bg); color: var(--text); display: flex; align-items: center; justify-content: center; }
-.clip-play svg { width: 16px; height: 16px; }
-.clip-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 12px; }
-.clip-foot a { color: inherit; }
-[data-theme="cyber"] .clip { border: 1px solid #00F0FF; box-shadow: 0 0 14px rgba(0, 240, 255, .45); border-radius: 0; }
-[data-theme="cyber"] .clip::after { background: repeating-linear-gradient(0deg, rgba(0, 240, 255, .08) 0 1px, transparent 1px 3px); }
-[data-theme="pastel"] .clip { border-radius: 22px; --clip-tint: rgba(217, 203, 250, .18); --clip-blend: soft-light; }
-[data-theme="forest"] .clip { --clip-tint: rgba(232, 192, 125, .16); --clip-blend: soft-light; }
-[data-theme="brutal"] .clip { border: 3px solid #111; box-shadow: 5px 5px 0 #111; border-radius: 4px; }
-[data-theme="brutal"] .clip-tag, [data-theme="brutal"] .clip-play { border: 2px solid #111; }
-[data-theme="frost"] .clip { border: 1px solid var(--line); --clip-tint: rgba(47, 107, 255, .10); --clip-blend: soft-light; }
+/* pencil-sketch strip: two numbered panels with an arrow; frame, badge and caption follow the theme */
+.sketch-strip { display: flex; align-items: flex-start; gap: 4px; margin: 0 0 10px; }
+.sketch-panel { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; transform: rotate(var(--sk-rot1, 0deg)); }
+.sketch-panel.p2 { transform: rotate(var(--sk-rot2, 0deg)); }
+.sketch-frame { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border: var(--sk-frame); border-radius: var(--sk-radius); box-shadow: var(--sk-shadow); background: var(--surface-2); }
+.sketch-frame img { width: 100%; height: 100%; display: block; }
+.sketch-num { position: absolute; left: 6px; top: 6px; width: 24px; height: 24px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: var(--sk-badge); color: var(--sk-badge-text); font-family: var(--sk-cap-font); font-weight: 700; font-size: 14px; }
+.sketch-panel figcaption { text-align: center; font-family: var(--sk-cap-font); font-size: var(--sk-cap-size); line-height: 1.2; color: var(--text); text-transform: var(--sk-cap-case, none); }
+.sketch-arrow { flex: none; width: 24px; height: 40px; margin-top: 52px; fill: none; stroke: var(--sk-arrow); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sketch-foot { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+:root, [data-theme="main"] { --sk-frame: 2px solid #3A3F47; --sk-radius: 12px; --sk-shadow: none; --sk-badge: #C6F432; --sk-badge-text: #0E0F11;
+  --sk-cap-font: inherit; --sk-cap-size: 13px; --sk-arrow: #C6F432; }
+[data-theme="cyber"] { --sk-frame: 1px solid #00F0FF; --sk-radius: 0; --sk-shadow: 0 0 14px rgba(0, 240, 255, .45); --sk-badge: #FF2BD6; --sk-badge-text: #08070D;
+  --sk-cap-font: "Share Tech Mono", monospace; --sk-cap-size: 12px; --sk-arrow: #00F0FF; }
+[data-theme="pastel"] { --sk-frame: 0; --sk-radius: 18px; --sk-shadow: 0 6px 16px rgba(43, 37, 64, .14); --sk-badge: #8E6FE6; --sk-badge-text: #FFFFFF;
+  --sk-cap-font: inherit; --sk-cap-size: 14px; --sk-arrow: #8E6FE6; }
+[data-theme="forest"] { --sk-frame: 2px solid #4A3424; --sk-radius: 6px; --sk-shadow: 0 6px 14px rgba(0, 0, 0, .35); --sk-badge: #E8C07D; --sk-badge-text: #10201A;
+  --sk-cap-font: inherit; --sk-cap-size: 14px; --sk-arrow: #E8C07D; --sk-rot1: -1deg; --sk-rot2: .8deg; }
+[data-theme="brutal"] { --sk-frame: 3px solid #111; --sk-radius: 4px; --sk-shadow: 6px 6px 0 #111; --sk-badge: #111; --sk-badge-text: #FFE14D;
+  --sk-cap-font: "Archivo Black", sans-serif; --sk-cap-size: 11px; --sk-cap-case: uppercase; --sk-arrow: #111; --sk-rot1: -1.4deg; --sk-rot2: 1deg; }
+[data-theme="frost"] { --sk-frame: 1px solid #D3DEE8; --sk-radius: 12px; --sk-shadow: 0 6px 20px rgba(15, 34, 51, .06); --sk-badge: #2F6BFF; --sk-badge-text: #FFFFFF;
+  --sk-cap-font: inherit; --sk-cap-size: 12px; --sk-arrow: #2F6BFF; }

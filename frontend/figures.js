@@ -31,7 +31,12 @@ function geometry(P, hi, eq) {
     o["upper" + s] = cap(sh, el, 7, 5.5); o["fore" + s] = cap(el, ha, 5, 3.8); o["hand" + s] = circ(ha, 4.6);
     o["sleeve" + s] = cap(sh, lerp(sh, el, 0.45), 8.6, 7.6);
   };
-  leg(P("knee"), P("ank"), P("toe"), ""); leg(P("knee2"), P("ank2"), P("toe2"), "2");
+  leg(P("knee"), P("ank"), P("toe"), "");
+  // Far leg: its own pose when given, otherwise the near leg shifted back a little so both legs show.
+  const mirrored = !P("knee2");
+  const back = (q) => q && [q[0] - 5, q[1] - 1];
+  if (mirrored) leg(back(P("knee")), back(P("ank")), back(P("toe")), "2");
+  else leg(P("knee2"), P("ank2"), P("toe2"), "2");
   arm(P("el"), P("ha"), ""); arm(P("el2"), P("ha2"), "2");
   o.neck = cap(sh, lerp(sh, hd, 0.6), 5.5, 5.2);
   o.torso = cap(hip, sh, 13, 16.5);
@@ -42,7 +47,7 @@ function geometry(P, hi, eq) {
   o.hiArm = has("arm") ? o.upper + o.fore : "";
   o.hiArm2 = has("arm2") ? o.upper2 + o.fore2 : "";
   o.hiLeg = has("leg") ? o.thigh + o.shin : "";
-  o.hiLeg2 = has("leg2") ? o.thigh2 + o.shin2 : "";
+  o.hiLeg2 = has("leg2") || (mirrored && has("leg")) ? o.thigh2 + o.shin2 : "";
   o.silhouette = ["thigh2", "shin2", "shoe2", "shorts2", "upper2", "fore2", "hand2", "sleeve2", "thigh", "shin", "shoe", "shorts", "neck", "torso", "hair", "face", "upper", "fore", "hand", "sleeve"].map((k) => o[k]).join("");
   o.plate = circ(eq.plate, 21); o.plateHole = circ(eq.plate, 5);
   const db = (q) => q ? cap([q[0] - 12, q[1] + 5], [q[0] + 12, q[1] - 5], 7, 7) : "";
