@@ -1,6 +1,6 @@
 // AI Gym Coach — PWA frontend (no build step)
 import { figureSvg, movementFor } from "./figures.js";
-import { getVisuals, setVisuals, hasClip, clipCard, visualsPicker, PLAY, PAUSE } from "./visuals.js";
+import { getVisuals, setVisuals, hasClip, clipCard, visualsPicker, toggleClip } from "./visuals.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
@@ -767,14 +767,7 @@ view.addEventListener("click", async (ev) => {
   if (a === "range") { state.range = Number(btn.dataset.v); return render(); }
   if (a === "theme") { window.gcTheme.choose(btn.dataset.v); return render(); }
   if (a === "visuals") { setVisuals(btn.dataset.v); return render(); }
-  if (a === "clip-toggle") {
-    const video = btn.closest(".clip")?.querySelector("video");
-    if (!video) return;
-    if (video.paused) video.play().catch(() => {}); else video.pause();
-    btn.innerHTML = video.paused ? PLAY : PAUSE;
-    btn.setAttribute("aria-label", `${video.paused ? "Play" : "Pause"} clip`);
-    return;
-  }
+  if (a === "clip-toggle") return toggleClip(btn);
 
   if (a === "jump") { state.exIdx = Number(btn.dataset.i); window.scrollTo(0, 0); return render(); }
   if (a === "rest-skip") return stopRest();

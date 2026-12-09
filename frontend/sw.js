@@ -1,5 +1,5 @@
 // Caches the app shell so the PWA opens instantly and offline. API calls always go to the network.
-const CACHE = "gym-coach-v6";
+const CACHE = "gym-coach-v7";
 const SHELL = ["./", "index.html", "theme.css", "styles.css", "theme.js", "app.js", "figures.js", "figures.css", "visuals.js", "clips/manifest.js", "charts.js", "manifest.json", "apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
