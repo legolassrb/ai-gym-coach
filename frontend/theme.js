@@ -9,6 +9,9 @@
     forest: { name: "Forest",    bg: "#10201A", dark: true,  fonts: "DM+Serif+Display&family=DM+Sans:wght@400;500;600;700" },
     brutal: { name: "Brutalist", bg: "#FFE14D", dark: false, fonts: "Archivo+Black&family=Archivo:wght@400;500;600;700" },
     frost:  { name: "Frost",     bg: "#EEF3F7", dark: false, fonts: "Manrope:wght@500;600;700;800" },
+    synth:  { name: "Synthwave", bg: "#160A2B", dark: true,  fonts: "Audiowide&family=Outfit:wght@400;500;600;700" },
+    sunset: { name: "Sunset",    bg: "#FBF3EA", dark: false, fonts: "Fraunces:opsz,wght@9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700" },
+    mono:   { name: "OLED",      bg: "#000000", dark: true,  fonts: "Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700" },
   };
 
   function current() {

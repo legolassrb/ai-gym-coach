@@ -1,13 +1,14 @@
 """Theme-styled sketch panels for the app's pencil-sketch mode.
     python3 scripts/sketches/sketch_themes.py frontend/sketches                 # all movements, all themes
     python3 scripts/sketches/sketch_themes.py --themes=main,cyber frontend/sketches squat
-Needs numpy and Pillow (about 30 s per movement for all six themes). Writes
+Needs numpy and Pillow (about 45 s per movement for all nine themes). Writes
 <out>/<theme>/<movement>-1.webp (start) and -2.webp (finish).
 
- One 3D G-buffer per pose (depth, normals, material, body region,
-lighting, floor shadow), drawn six ways: Main (pencil on graphite), Cyberpunk (neon line art),
-Pastel (coloured pencil), Forest (sepia ink on parchment), Brutalist (marker + halftone comic),
-Frost (fine ink on grid paper). The muscles a movement works are picked out in the theme accent."""
+One 3D G-buffer per pose (depth, normals, material, body region, lighting, floor shadow), drawn
+nine ways: Main (pencil on graphite), Cyberpunk (neon line art), Pastel (coloured pencil), Forest
+(sepia ink on parchment), Brutalist (marker + halftone comic), Frost (fine ink on grid paper),
+Synthwave (neon outline over a striped sun and grid floor), Sunset (warm gouache with a sun halo)
+and OLED (white line on true black). The muscles a movement works are picked out in the theme accent."""
 import math, os, sys, time
 import numpy as np
 from PIL import Image, ImageFilter
@@ -48,6 +49,16 @@ THEMES = {
                          "hair": "#111111", "iron": "#111111", "pad": "#111111", "sole": "#111111"}, wash_a=1.0),
     "frost":  dict(paper="#F5F9FC", paper_var=0.012, ink="#0F2233", line=0.9, width=1, hatch="#2F6BFF", hatch_a=0.32,
                    accent="#2F6BFF", accent_mode="hatch", accent_a=0.8, grid="#9EB9D6", shadow_a=0.25),
+    "synth":  dict(paper="#1C0B33", paper_var=0.015, ink="#FF4FB0", line=1.0, width=1, hatch="#9B5CF0", hatch_a=0.45,
+                   accent="#FF9E3D", accent_mode="glowfill", accent_a=0.62, glow=4, sun=True, shadow_a=0.4,
+                   wash={"skin": "#3A1660", "shirt": "#2A1050", "shorts": "#2A1050", "shoe": "#3A1660", "iron": "#2A1050",
+                         "pad": "#2A1050", "steel": "#3A1660", "sole": "#2A1050", "hair": "#2A1050"}, wash_a=0.92),
+    "sunset": dict(paper="#FBF0E2", paper_var=0.03, ink="#4A2A1C", line=0.88, width=1, hatch="#B5573A", hatch_a=0.34,
+                   accent="#D9653B", accent_mode="wash", accent_a=0.62, halo="#F7C9A3", shadow_a=0.32,
+                   wash={"skin": "#F2CFB3", "shirt": "#F4B08F", "shorts": "#7E9C8C", "hair": "#6B4232", "iron": "#A8836E",
+                         "pad": "#A8836E", "shoe": "#FFF8EF", "sole": "#A8836E", "steel": "#E3D3C4"}, wash_a=0.7),
+    "mono":   dict(paper="#000000", paper_var=0.0, ink="#FFFFFF", line=1.0, width=1, hatch="#FFFFFF", hatch_a=0.36,
+                   accent="#FFFFFF", accent_mode="fill", accent_a=0.94, ink_on_accent="#000000", shadow_a=0.3),
 }
 
 def gbuffer(S, cam, W, H, bc, br):
@@ -139,6 +150,34 @@ def stylize(gb, theme, works, seed=1):
         gl = ((xs % step) < 1.2) | ((ys % step) < 1.2)
         a = 0.22 if theme == "frost" else 0.07
         out = np.where(gl[..., None], out * (1 - a) + g * a, out)
+    if th.get("halo"):  # warm low sun behind the figure
+        r = np.hypot((xs - W * 0.5) / W, (ys - H * 0.58) / H)
+        h = np.clip(1 - r / 0.42, 0, 1) ** 1.6 * 0.75
+        out = out * (1 - h[..., None]) + hexrgb(th["halo"])[None, None, :] * h[..., None]
+    if th.get("sun"):  # synthwave: purple sky, striped sun, perspective grid floor
+        top, hor = hexrgb("#160828"), hexrgb("#4A1466"); hy = H * 0.74
+        k = np.clip(ys / hy, 0, 1)[..., None]
+        out = np.where((ys < hy)[..., None], top * (1 - k) + hor * k, hexrgb("#12061F"))
+        cx, cy, rad = W * 0.5, H * 0.5, W * 0.3
+        inside = np.hypot(xs - cx, ys - cy) < rad
+        sk = np.clip((ys - (cy - rad)) / (2 * rad), 0, 1)[..., None]
+        suncol = hexrgb("#FFD23F") * (1 - sk) + hexrgb("#FF3E8A") * sk
+        gap = ((ys > cy) & (((ys - cy) / (H * 0.035)) % 1 < 0.28 + (ys - cy) / (rad * 2.4))).astype(bool)
+        m = (inside & ~gap & (ys < hy)).astype(np.float32)
+        m = gblur(m, 0.7)[..., None] * 0.55
+        out = out * (1 - m) + suncol * m
+        g = np.zeros((H, W), np.float32); fy = ys - hy
+        flo = fy > 0
+        # horizontal lines spaced geometrically, verticals converge at the vanishing point
+        z = np.where(flo, (H * 0.9) / np.maximum(fy, 1), 0)
+        g = np.where(flo & ((z % 1.0) < 0.07 * np.clip(fy / 40, 0.3, 1.5) + 0.02), 1.0, 0.0)
+        vx = (xs - cx) / np.maximum(fy, 1) * 12
+        g = np.maximum(g, np.where(flo & (np.abs(vx - np.round(vx)) < 0.04 * 12 / np.maximum(fy, 1) * 10), 1.0, 0.0))
+        g = gblur(g.astype(np.float32), 0.6) * np.clip(fy / (H * 0.09), 0, 1)
+        out = out * (1 - (g * 0.55)[..., None]) + hexrgb("#FF3EA5") * (g * 0.55)[..., None]
+        out = out + hexrgb("#FF3EA5") * gblur(g, 3)[..., None] * 0.25
+        hl = np.exp(-((ys - hy) / 2.0) ** 2) * 0.8
+        out = out * (1 - hl[..., None]) + hexrgb("#FF9E3D") * hl[..., None]
     def over(col, alpha):
         nonlocal out
         out = out * (1 - alpha[..., None]) + hexrgb(col)[None, None, :] * alpha[..., None] if isinstance(col, str) else out * (1 - alpha[..., None]) + col * alpha[..., None]
@@ -188,7 +227,11 @@ def stylize(gb, theme, works, seed=1):
         g = gblur(lines, th["glow"]) * 1.6
         out = out + hexrgb(th["ink"])[None, None, :] * np.clip(g, 0, 1)[..., None] * 0.55
         out = out + hexrgb(th["accent"])[None, None, :] * gblur(wm * 0.6, 6)[..., None] * 0.25
-    over(th["ink"], np.clip(lines, 0, 1))
+    if th.get("ink_on_accent"):
+        la = np.clip(lines, 0, 1); onw = np.clip(wm * 1.2, 0, 1)
+        over(th["ink"], la * (1 - onw)); over(th["ink_on_accent"], la * onw)
+    else:
+        over(th["ink"], np.clip(lines, 0, 1))
     if th.get("scan"):
         out *= (1 - 0.12 * ((ys % 3) < 1))[..., None]
     return np.clip(out, 0, 1)

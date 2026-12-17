@@ -5,7 +5,7 @@
 import { figureSvg, FIGURE_MOVEMENTS } from "./figures.js";
 
 const KEY = "gc.visuals";
-const THEMES = ["main", "cyber", "pastel", "forest", "brutal", "frost"];
+const THEMES = ["main", "cyber", "pastel", "forest", "brutal", "frost", "synth", "sunset", "mono"];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // Short coaching captions for the two panels.

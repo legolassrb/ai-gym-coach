@@ -90,7 +90,8 @@ Older logs fall back to keyword matching on the exercise name.
 **Settings → Exercise visuals** switches the live workout between the theme-styled animated figure
 and a two-panel pencil sketch: **1 · start** → **2 · finish**, with a short coaching caption under
 each panel. The sketches are drawn in the style of the selected theme (pencil on graphite, neon line
-art, coloured pencil, sepia ink, marker and halftone, fine ink on grid paper), and the muscles the
+art, coloured pencil, sepia ink, marker and halftone, fine ink on grid paper, synthwave neon over a striped sun, warm gouache,
+white line on true black), and the muscles the
 movement works are picked out in the theme's accent. The choice is stored on the device, like the
 theme. Every movement type has sketches, and History always shows the figure.
 
