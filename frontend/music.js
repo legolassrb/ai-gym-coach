@@ -35,3 +35,16 @@ export function musicPlannedRow() {
     <div class="grow"><strong>No music</strong><div class="hint">Spotify playlists start with your workout</div></div>${SOON}
   </div>`;
 }
+
+// Train: now-playing bar docked above the tab bar (play/pause, skip; tap for the full player)
+const PLAY = '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const NEXT = '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>';
+export function nowPlayingBar() {
+  return `<div class="np-spacer" aria-hidden="true"></div>
+  <aside class="np-bar" aria-label="Music, coming soon" aria-disabled="true">
+    <span class="art" aria-hidden="true">${NOTE}</span>
+    <div class="grow np-text"><strong>Music</strong>${SOON}<div class="np-sub">${spotifyTag()}<span class="np-ell">· connect in Settings</span></div></div>
+    <button class="np-btn play" disabled aria-label="Play music, coming soon">${PLAY}</button>
+    <button class="np-btn" disabled aria-label="Next track, coming soon">${NEXT}</button>
+  </aside>`;
+}

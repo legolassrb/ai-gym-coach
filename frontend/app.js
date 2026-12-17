@@ -2,7 +2,7 @@
 import { figureSvg, movementFor } from "./figures.js";
 import { getVisuals, setVisuals, hasSketch, sketchCard, visualsPicker } from "./visuals.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
-import { musicSettingsCard, musicPlanRow, musicPlannedRow } from "./music.js";
+import { musicSettingsCard, musicPlanRow, musicPlannedRow, nowPlayingBar } from "./music.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
 const CFG_KEY = "gc.cfg";
@@ -525,7 +525,8 @@ function renderTrain() {
       <div><label class="label" for="session-notes">Session notes</label><textarea id="session-notes" data-field="session-notes" placeholder="How did it feel?" style="margin-top:6px">${esc(s.notes)}</textarea></div>
       <button class="btn-primary" data-action="finish" ${state.busy ? "disabled" : ""}>Finish & save (${doneCount}/${total} sets)</button>
       <button class="btn-danger" data-action="discard" style="width:100%">Discard workout</button>
-    </section>`;
+    </section>
+    ${nowPlayingBar()}`;
   tick();
   ensure(["history", "settings"]);
 }
