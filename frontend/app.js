@@ -2,7 +2,7 @@
 import { figureSvg, movementFor } from "./figures.js";
 import { getVisuals, setVisuals, hasSketch, sketchCard, visualsPicker } from "./visuals.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
-import { musicSettingsCard } from "./music.js";
+import { musicSettingsCard, musicPlanRow, musicPlannedRow } from "./music.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
 const CFG_KEY = "gc.cfg";
@@ -314,6 +314,7 @@ function renderToday() {
       <h2>${esc(plan.title)}</h2>
       <div class="meta">${plural(plan.exercises.length, "exercise")} · ~${esc(plan.estimated_minutes)} min · ${label(plan.location)}</div>
       ${plan.coach_notes ? `<p class="why">${esc(plan.coach_notes)}</p>` : ""}
+      ${musicPlannedRow()}
       <button class="btn-hero" data-action="start">${doneSets ? `Resume workout · ${doneSets}/${total} sets` : "Start workout"}</button>
     </section>`;
   } else {
@@ -338,6 +339,7 @@ function renderToday() {
             <option value="">Auto (${label(state.next.next)})</option>
             ${rotation.map((d) => `<option value="${esc(d)}" ${p.split_day === d ? "selected" : ""}>${label(d)}</option>`).join("")}
           </select></div>` : ""}
+        ${musicPlanRow()}
         <div><label class="label" for="plan-notes">Anything the coach should know today?</label>
           <textarea id="plan-notes" data-field="notes" placeholder="e.g. slept badly, left shoulder a bit tight" style="margin-top:6px">${esc(p.notes)}</textarea></div>
       </div>
