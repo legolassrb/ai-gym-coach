@@ -2,6 +2,7 @@
 import { figureSvg, movementFor } from "./figures.js";
 import { getVisuals, setVisuals, hasSketch, sketchCard, visualsPicker } from "./visuals.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
+import { musicSettingsCard } from "./music.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
 const CFG_KEY = "gc.cfg";
@@ -685,6 +686,7 @@ function renderSettings() {
       <div class="row between"><h3>Exercise visuals</h3><span class="muted">Live workout</span></div>
       ${visualsPicker()}
     </section>
+    ${musicSettingsCard()}
     ${s ? `<section class="card stack">
       <h3>Training</h3>
       <div><label class="label" for="s-split">Split</label><select id="s-split">

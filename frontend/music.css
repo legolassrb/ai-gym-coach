@@ -1,0 +1,8 @@
+/* ---------- music (Spotify Premium) — look only, see music.js ---------- */
+.sp-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-label); font-size: 12px; font-weight: 700; color: var(--muted); }
+.sp-dot { width: 8px; height: 8px; border-radius: 50%; background: #1DB954; flex: none; }
+.music-card h3 svg { width: 20px; height: 20px; }
+.music-card .small { font-size: 13px; }
+.btn-spotify { width: 100%; padding: 14px 18px; border-radius: 999px; background: #1DB954; color: #0B0B0B; font-size: 16px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; gap: 6px; border: var(--border); }
+.btn-spotify .soon { background: rgba(11, 11, 11, .14); color: #0B0B0B; }
