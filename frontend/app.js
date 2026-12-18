@@ -1,8 +1,8 @@
 // AI Gym Coach — PWA frontend (no build step)
 import { figureSvg, movementFor } from "./figures.js";
-import { getVisuals, setVisuals, hasSketch, sketchCard, visualsPicker } from "./visuals.js";
+import { getVisuals, setVisuals, hasSketch, sketchCard } from "./visuals.js";
 import { barChart, lineChart, wireCharts, compact } from "./charts.js";
-import { musicSettingsCard, musicPlanRow, musicPlannedRow, nowPlayingBar } from "./music.js";
+import { musicPlanRow, musicPlannedRow, nowPlayingBar } from "./music.js";
 
 const DEFAULT_API_URL = "https://ai-gym-coach-api.lazarc-gym-ai.workers.dev";
 const CFG_KEY = "gc.cfg";
@@ -12,7 +12,7 @@ const tabbar = document.querySelector(".tabbar");
 
 const state = {
   tab: "today",        // today | train | progress  (coach is not available yet)
-  screen: null,        // null | history | settings | admin  (sub-screens)
+  screen: null,        // null | history | settings | settings-training | settings-equipment | settings-theme | admin
   planner: { location: "gym", minutes: 60, split_day: "", notes: "" },
   next: null,
   settings: null,
@@ -25,6 +25,8 @@ const state = {
   exIdx: null,         // exercise shown in the live workout
   adminUser: "",
   rest: null,          // { end, total } while the rest timer runs
+  equipTab: "gym",     // settings equipment editor: gym | home
+  saveStatus: "",      // settings autosave: "" | saving | saved
 };
 
 // ---------- storage ----------
@@ -184,6 +186,7 @@ function render() {
   });
   if (state.screen === "history") return renderHistory();
   if (state.screen === "settings") return renderSettings();
+  if (state.screen?.startsWith("settings-")) return renderSettingsSub();
   if (state.screen === "admin" && isAdmin()) return renderAdmin();
   if (state.tab === "train") return renderTrain();
   if (state.tab === "progress") return renderProgress();
@@ -666,54 +669,177 @@ function renderProgress() {
 }
 
 // ---------- Settings ----------
+// Settings: a grouped list like iOS Settings; details live on sub-screens. Every change saves on its own
+// (PUT /api/settings merges partial updates), so there is no Save button.
+const SI = {
+  split: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/>',
+  goal: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+  exp: '<path d="M4 20v-6M10 20V9M16 20V4"/>',
+  days: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  units: '<path d="M6 20h12M8 20l4-15 4 15M9.5 14h5"/>',
+  equip: '<path d="M2.5 12h2M19.5 12h2M8 12h8"/><rect x="4.5" y="8" width="3.5" height="8" rx="1"/><rect x="16" y="8" width="3.5" height="8" rx="1"/>',
+  notes: '<path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  theme: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
+  visual: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 18l5-6 4 4 3-3 4 5"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  admin: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
+  install: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
+  out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
+  x: '<path d="M7 7l10 10M17 7L7 17"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+};
+const GOALS = ["hypertrophy", "strength", "general fitness", "fat loss", "endurance"];
+const LEVELS = ["beginner", "intermediate", "advanced"];
+const SPLIT_INFO = { ppl: "Three days that rotate: push, pull, legs", upper_lower: "Two alternating days", full_body: "Every session trains everything (A/B/C)" };
+const EQUIP_IDEAS = {
+  gym: ["Kettlebells", "Resistance bands", "Dip station", "Smith machine", "Leg press", "Trap bar"],
+  home: ["Dumbbells", "Kettlebell", "Resistance bands", "Pull-up bar", "Bench", "Yoga mat"],
+};
+const cap = (x) => { const t = String(x ?? ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+// Equipment is stored as free text; the editor shows it as items split on commas, colons and new lines.
+const equipList = (txt) => String(txt ?? "").replace(/:/g, ",").split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+const equipKey = () => (state.equipTab === "home" ? "home_equipment" : "gym_equipment");
+
+const setIcon = (k) => `<span class="set-ico" aria-hidden="true">${SVG(SI[k])}</span>`;
+// One row: a button when it opens something, a plain div when it holds its own control on the right.
+function setRow({ icon, label: name, value = "", sub = "", action = "", attrs = "", right = null }) {
+  const main = `${setIcon(icon)}<span class="set-main"><span class="set-label">${name}</span>${sub ? `<span class="set-sub">${sub}</span>` : ""}</span>`;
+  if (action) return `<button class="set-row" data-action="${action}" ${attrs}>${main}<span class="set-val">${value}</span>${ICON.chevron("set-chev")}</button>`;
+  return `<div class="set-row">${main}${right ?? ""}</div>`;
+}
+const setGroup = (head, rows) => `<section class="set-section">${head ? `<h3 class="set-head">${head}</h3>` : ""}<div class="set-group">${rows.join("")}</div></section>`;
+const miniSeg = (name, opts, cur, action, key = "") => `<div class="seg-mini" role="radiogroup" aria-label="${name}">${opts.map(([v, t]) =>
+  `<button role="radio" aria-checked="${v === cur}" data-action="${action}" ${key ? `data-k="${key}"` : ""} data-v="${v}">${t}</button>`).join("")}</div>`;
+const saveStatus = () => `<p class="save-status" id="save-status" aria-live="polite">${state.saveStatus === "saved" ? `${ICON.check()} Saved` : state.saveStatus === "saving" ? "Saving…" : ""}</p>`;
+
 function renderSettings() {
-  const auth = getAuth();
+  const u = getAuth().user;
   const s = state.settings;
-  const themes = window.gcTheme.list;
-  const cur = window.gcTheme.current();
+  const theme = window.gcTheme.list[window.gcTheme.current()];
+  const gym = equipList(s?.gym_equipment), home = equipList(s?.home_equipment);
+  const training = s ? setGroup("Training", [
+    setRow({ icon: "split", label: "Split", value: esc(SPLIT_NAMES[s.split] ?? s.split), action: "open", attrs: 'data-screen="settings-training"' }),
+    setRow({ icon: "goal", label: "Goal", value: esc(cap(s.goal)), action: "open", attrs: 'data-screen="settings-training"' }),
+    setRow({ icon: "exp", label: "Experience", value: esc(cap(s.experience)), action: "open", attrs: 'data-screen="settings-training"' }),
+    setRow({ icon: "days", label: "Days per week", value: esc(s.days_per_week), action: "open", attrs: 'data-screen="settings-training"' }),
+    setRow({ icon: "units", label: "Units", right: miniSeg("Units", [["kg", "kg"], ["lb", "lb"]], s.units, "set-setting", "units") }),
+    setRow({ icon: "equip", label: "Equipment", action: "open", attrs: 'data-screen="settings-equipment"',
+      sub: `Gym: ${plural(gym.length, "item")} · Home: ${home.length === 1 ? esc(cap(home[0])) : plural(home.length, "item")}` }),
+    setRow({ icon: "notes", label: "Notes for the coach", value: s.notes ? "Edit" : "Add", action: "open", attrs: 'data-screen="settings-training"' }),
+  ]) : '<div class="card"><span class="spinner"></span> Loading training settings…</div>';
   view.innerHTML = `${screenHead("Settings", "today")}
-    <section class="card stack">
-      <div class="row between"><div><h3>${esc(auth.user.username)}</h3><span class="pill">${esc(auth.user.role)}</span></div>
-        <button class="btn-ghost small-btn" data-action="logout">Sign out</button></div>
-      <div class="muted">Server: ${esc(apiBase())}</div>
+    <section class="card set-profile">
+      <span class="set-avatar" aria-hidden="true">${esc(u.username.slice(0, 2).toUpperCase())}</span>
+      <div class="grow"><h3>${esc(u.username)}</h3><div class="row" style="gap:8px"><span class="pill">${esc(u.role)}</span><span class="muted">Signed in</span></div></div>
     </section>
-    <section class="card stack">
-      <h3>Theme</h3>
-      <div class="themes">
-        ${Object.entries(themes).map(([id, t]) => `<button class="theme-opt" data-action="theme" data-v="${id}" aria-pressed="${id === cur}">
-          <img src="icons/icon-${id}.svg" alt="" />${esc(t.name)}</button>`).join("")}
-      </div>
-      <p class="muted">The home-screen icon follows the theme you pick before tapping Add to Home Screen.</p>
-    </section>
-    <section class="card stack">
-      <div class="row between"><h3>Exercise visuals</h3><span class="muted">Live workout</span></div>
-      ${visualsPicker()}
-    </section>
-    ${musicSettingsCard()}
-    ${s ? `<section class="card stack">
-      <h3>Training</h3>
-      <div><label class="label" for="s-split">Split</label><select id="s-split">
-        ${Object.entries(SPLIT_NAMES).map(([v, t]) => `<option value="${v}" ${s.split === v ? "selected" : ""}>${t}${v === "full_body" ? " (A/B/C)" : ""}</option>`).join("")}</select></div>
-      <div class="row">
-        <div class="grow"><label class="label" for="s-goal">Goal</label><select id="s-goal">
-          ${["hypertrophy", "strength", "general fitness", "fat loss", "endurance"].map((g) => `<option ${s.goal === g ? "selected" : ""}>${g}</option>`).join("")}</select></div>
-        <div class="grow"><label class="label" for="s-exp">Experience</label><select id="s-exp">
-          ${["beginner", "intermediate", "advanced"].map((g) => `<option ${s.experience === g ? "selected" : ""}>${g}</option>`).join("")}</select></div>
-      </div>
-      <div class="row">
-        <div class="grow"><label class="label" for="s-days">Days / week</label><input id="s-days" type="number" min="1" max="7" value="${esc(s.days_per_week)}" /></div>
-        <div class="grow"><label class="label" for="s-units">Units</label><select id="s-units">
-          ${["kg", "lb"].map((x) => `<option ${s.units === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-      </div>
-      <div><label class="label" for="s-gym">Gym equipment</label><textarea id="s-gym">${esc(s.gym_equipment)}</textarea></div>
-      <div><label class="label" for="s-home">Home equipment</label><textarea id="s-home">${esc(s.home_equipment)}</textarea></div>
-      <div><label class="label" for="s-notes">General notes for the coach</label><textarea id="s-notes" placeholder="e.g. prefer dumbbells for pressing, want stronger pull-ups">${esc(s.notes)}</textarea></div>
-      <button class="btn-primary" data-action="save-settings">Save training settings</button>
-    </section>` : '<div class="card"><span class="spinner"></span> Loading training settings…</div>'}
-    ${isAdmin() ? `<button class="card row between" data-action="open" data-screen="admin" style="width:100%;text-align:left">
-      <span><h3>Admin</h3><span class="muted">Users and everyone's workout logs</span></span>${ICON.chevron()}</button>` : ""}
-    <p class="muted" style="text-align:center">Install: Safari → Share → Add to Home Screen</p>`;
+    ${training}
+    ${setGroup("Appearance", [
+      setRow({ icon: "theme", label: "Theme", value: `<span class="set-dot" aria-hidden="true"></span>${esc(theme.name)}`, action: "open", attrs: 'data-screen="settings-theme"' }),
+      setRow({ icon: "visual", label: "Exercise visuals", sub: "On the live workout", right: miniSeg("Exercise visuals", [["figure", "Figure"], ["real", "Sketch"]], getVisuals(), "visuals") }),
+    ])}
+    ${setGroup("Music", [setRow({ icon: "music", label: "Spotify", sub: "Play, pause and skip from your workouts", right: '<span class="soon">Soon</span>' })])}
+    ${setGroup("App", [
+      ...(isAdmin() ? [setRow({ icon: "admin", label: "Admin", sub: "Users and everyone's workout logs", action: "open", attrs: 'data-screen="admin"' })] : []),
+      setRow({ icon: "install", label: "Install on iPhone", sub: "Safari → Share → Add to Home Screen" }),
+    ])}
+    <button class="set-signout" data-action="logout">${SVG(SI.out)} Sign out</button>
+    <p class="muted set-foot">Changes save as you make them<br />Server: ${esc(apiBase().replace(/^https?:\/\//, ""))}</p>`;
   ensure(["settings"]);
+}
+
+function renderSettingsSub() {
+  const s = state.settings;
+  const titles = { "settings-training": "Training", "settings-equipment": "Equipment", "settings-theme": "Theme" };
+  const head = screenHead(titles[state.screen] ?? "Settings", "settings");
+  if (state.screen === "settings-theme") {
+    const cur = window.gcTheme.current();
+    view.innerHTML = `${head}
+      <div class="theme-grid" role="radiogroup" aria-label="Theme">
+        ${Object.entries(window.gcTheme.list).map(([id, t]) => `<button class="theme-card" role="radio" aria-checked="${id === cur}" data-action="theme" data-v="${id}">
+          <span class="tprev" data-theme="${id}" aria-hidden="true"><i class="tp-line"></i><i class="tp-hero"></i><i class="tp-card"></i><i class="tp-card"></i></span>
+          <span class="tname">${esc(t.name)}</span></button>`).join("")}
+      </div>
+      <p class="muted">Applies right away, including the exercise sketches. The home-screen icon follows the theme you pick before Add to Home Screen.</p>`;
+    return;
+  }
+  if (!s) {
+    view.innerHTML = `${head}<div class="card"><span class="spinner"></span> Loading training settings…</div>`;
+    return ensure(["settings"]);
+  }
+  if (state.screen === "settings-equipment") {
+    const where = state.equipTab === "home" ? "home" : "gym";
+    const list = equipList(s[equipKey()]);
+    const ideas = EQUIP_IDEAS[where].filter((x) => !list.some((y) => y.toLowerCase() === x.toLowerCase()));
+    view.innerHTML = `${head}
+      ${miniSeg("Where", [["gym", "Gym"], ["home", "Home"]], where, "equip-tab").replace('class="seg-mini"', 'class="seg-mini wide"')}
+      <p class="muted">The coach only plans exercises you can do with this when you train ${where === "gym" ? "at the gym" : "at home"}.</p>
+      <div class="chips">${list.length ? list.map((x, i) => `<span class="chip">${esc(cap(x))}<button data-action="equip-del" data-i="${i}" aria-label="Remove ${esc(x)}">${SVG(SI.x)}</button></span>`).join("")
+        : '<span class="muted">Nothing listed: the coach plans bodyweight exercises only.</span>'}</div>
+      <div class="row equip-add"><input id="equip-new" class="grow" placeholder="Add equipment…" aria-label="Add equipment" autocomplete="off" />
+        <button class="btn-primary icon-add" data-action="equip-add" aria-label="Add">${SVG(SI.plus)}</button></div>
+      ${ideas.length ? `<div><h3 class="set-head">Quick add</h3><div class="chips">${ideas.map((x) => `<button class="chip idea" data-action="equip-add" data-v="${esc(x)}">+ ${esc(x)}</button>`).join("")}</div></div>` : ""}
+      ${saveStatus()}`;
+    return;
+  }
+  // training
+  view.innerHTML = `${head}
+    <p class="muted">The coach plans every workout from these. Changes save as you make them.</p>
+    <section class="set-section"><h3 class="set-head">Split</h3><div class="set-group" role="radiogroup" aria-label="Split">
+      ${Object.entries(SPLIT_NAMES).map(([v, t]) => `<button class="set-row radio" role="radio" aria-checked="${s.split === v}" data-action="set-setting" data-k="split" data-v="${v}">
+        <span class="set-main"><span class="set-label">${esc(t)}</span><span class="set-sub">${esc(SPLIT_INFO[v] ?? "")}</span></span><span class="radio-dot">${ICON.check()}</span></button>`).join("")}
+    </div></section>
+    <section class="set-section"><h3 class="set-head">Goal</h3><div class="chips" role="radiogroup" aria-label="Goal">
+      ${GOALS.map((g) => `<button class="chip pick" role="radio" aria-checked="${s.goal === g}" data-action="set-setting" data-k="goal" data-v="${g}">${esc(cap(g))}</button>`).join("")}
+    </div></section>
+    <section class="set-section"><h3 class="set-head">Experience</h3>
+      ${miniSeg("Experience", LEVELS.map((l) => [l, cap(l)]), s.experience, "set-setting", "experience").replace('class="seg-mini"', 'class="seg-mini wide"')}</section>
+    <section class="set-section"><h3 class="set-head">Days per week <span>${plural(Number(s.days_per_week), "day")}</span></h3>
+      <div class="day-pick" role="radiogroup" aria-label="Days per week">
+        ${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button role="radio" aria-checked="${Number(s.days_per_week) === n}" class="${n <= s.days_per_week ? "on" : ""}" data-action="set-setting" data-k="days_per_week" data-v="${n}">${n}</button>`).join("")}
+      </div></section>
+    <section class="set-section"><h3 class="set-head">Units</h3>${miniSeg("Units", [["kg", "kg"], ["lb", "lb"]], s.units, "set-setting", "units")}</section>
+    <section class="set-section"><h3 class="set-head"><label for="s-notes">Notes for the coach</label> <span>Optional</span></h3>
+      <textarea id="s-notes" placeholder="e.g. prefer dumbbells for pressing, want stronger pull-ups">${esc(s.notes)}</textarea></section>
+    ${saveStatus()}`;
+}
+
+// Saves run one after another, so two quick taps can't overwrite each other on the server.
+let saveChain = Promise.resolve();
+let savesPending = 0;
+let notesTimer = null;
+function setSaveStatus(v) {
+  state.saveStatus = v;
+  const el = document.getElementById("save-status");
+  if (el) el.outerHTML = saveStatus();
+}
+function queueSave(patch) {
+  const before = state.settings;
+  state.settings = { ...state.settings, ...patch };
+  savesPending++;
+  setSaveStatus("saving");
+  saveChain = saveChain.then(async () => {
+    try {
+      const saved = await api("/api/settings", { method: "PUT", body: patch });
+      savesPending--;
+      if (!savesPending) { state.settings = saved; setSaveStatus("saved"); }
+      invalidate("next");
+      if ("units" in patch) invalidate("progress");
+    } catch (e) {
+      savesPending--;
+      state.settings = { ...before };
+      setSaveStatus("");
+      toast(e.message);
+      if (state.screen?.startsWith("settings")) render();
+    }
+  });
+  return saveChain;
+}
+function flushNotes() {
+  if (!notesTimer) return;
+  clearTimeout(notesTimer);
+  notesTimer = null;
+  const el = document.getElementById("s-notes");
+  if (el && el.value !== (state.settings?.notes ?? "")) queueSave({ notes: el.value });
 }
 
 // ---------- Admin ----------
@@ -823,24 +949,43 @@ view.addEventListener("click", async (ev) => {
     return;
   }
 
-  if (a === "save-settings") {
-    const v = (id) => document.getElementById(id).value;
-    try {
-      state.settings = await api("/api/settings", {
-        method: "PUT",
-        body: {
-          split: v("s-split"), goal: v("s-goal"), experience: v("s-exp"), days_per_week: Number(v("s-days")),
-          units: v("s-units"), gym_equipment: v("s-gym"), home_equipment: v("s-home"), notes: v("s-notes"),
-        },
-      });
-      invalidate("next");
-      toast("Settings saved", true);
-    } catch (e) { toast(e.message); }
+  if (a === "set-setting") {
+    if (!state.settings) return;
+    const k = btn.dataset.k;
+    const v = k === "days_per_week" ? Number(btn.dataset.v) : btn.dataset.v;
+    if (state.settings[k] === v) return;
+    queueSave({ [k]: v });
+    return render();
+  }
+  if (a === "equip-tab") { state.equipTab = btn.dataset.v; return render(); }
+  if (a === "equip-del" || a === "equip-add") {
+    if (!state.settings) return;
+    const key = equipKey();
+    const list = equipList(state.settings[key]);
+    const typed = a === "equip-add" && btn.dataset.v == null;
+    if (a === "equip-del") list.splice(Number(btn.dataset.i), 1);
+    else {
+      const input = document.getElementById("equip-new");
+      const val = (btn.dataset.v ?? input?.value ?? "").trim();
+      if (!val) return input?.focus();
+      if (list.some((x) => x.toLowerCase() === val.toLowerCase())) { if (input) input.value = ""; return toast(`${val} is already on the list`); }
+      if (list.length === 1 && /^bodyweight( only)?$/i.test(list[0])) list.length = 0; // a real item replaces the placeholder
+      list.push(val);
+    }
+    queueSave({ [key]: list.join(", ") });
+    render();
+    if (typed) document.getElementById("equip-new")?.focus();
+    return;
   }
 });
 
 view.addEventListener("input", (ev) => {
   const t = ev.target;
+  if (t.id === "s-notes") {
+    clearTimeout(notesTimer);
+    notesTimer = setTimeout(flushNotes, 800);
+    return;
+  }
   if (t.dataset.field === "notes") state.planner.notes = t.value;
   if (t.dataset.field === "split_day") state.planner.split_day = t.value;
   if (t.dataset.field === "session-notes") { const s = getSession(); s.notes = t.value; setSession(s); }
@@ -850,6 +995,14 @@ view.addEventListener("input", (ev) => {
     setSession(s);
   }
 });
+view.addEventListener("focusout", (ev) => { if (ev.target.id === "s-notes") flushNotes(); });
+view.addEventListener("keydown", (ev) => {
+  if (ev.target.id === "equip-new" && ev.key === "Enter") {
+    ev.preventDefault();
+    view.querySelector('[data-action="equip-add"]:not([data-v])')?.click();
+  }
+});
+
 view.addEventListener("change", (ev) => {
   const f = ev.target.dataset.field;
   if (f === "split_day") { state.planner.split_day = ev.target.value; render(); }
