@@ -266,4 +266,27 @@ assert.equal((await call("GET", "/api/nope", null, alice)).status, 404);
   env.DB = saved;
 }
 
+// ---------- plan clean-up: leaked tool JSON in free text ----------
+{
+  const { cleanPlan, cleanText } = await import("../src/index.js");
+  const plan = cleanPlan({
+    title: "Legs",
+    coach_notes: "Steady progress.",
+    exercises: [
+      { name: "Back Squat", sets: 3, reps: "6", target_weight: null, rest_seconds: 150,
+        notes: 'If the weight feels easy, add 2.5-5 kg next session.target_weight 70 kg.} {"name":"x"}' },
+      { name: "Plank", sets: 3, reps: "30s", target_weight: null, rest_seconds: 60, notes: "Brace hard; 3 sets of 30s (ribs down)." },
+      { name: "Leg Press", sets: 3, reps: "10", target_weight: 120, rest_seconds: 90, notes: '{"name":"x"}' },
+    ],
+  });
+  const [squat, plank, press] = plan.exercises;
+  assert.equal(squat.notes, "If the weight feels easy, add 2.5-5 kg next session.");
+  assert.equal(squat.target_weight, 70, "weight that leaked into the note is recovered");
+  assert.equal(plank.notes, "Brace hard; 3 sets of 30s (ribs down).", "a normal note is untouched");
+  assert.equal(plank.target_weight, null);
+  assert.equal("notes" in press, false, "a note that was only leaked JSON is dropped");
+  assert.equal(press.target_weight, 120, "an existing weight is never overwritten");
+  assert.equal(cleanText("Push — heavy chest"), "Push — heavy chest");
+}
+
 console.log("All worker tests passed ✔");

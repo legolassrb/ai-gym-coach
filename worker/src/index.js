@@ -462,7 +462,34 @@ async function callClaude(env, system, user) {
   const data = await res.json();
   const block = (data.content || []).find((b) => b.type === "tool_use");
   if (!block?.input?.exercises) throw httpError(502, "Claude did not return a plan");
-  return block.input;
+  return cleanPlan(block.input);
+}
+
+// The model sometimes garbles its tool input and spills plan fields into free text, e.g. a note ending
+// "…next session.target_weight 70 kg.} {"name":"x"}" while target_weight itself is missing. Cut text at the first
+// sign of leaked JSON (a snake_case field name, a quoted key, a brace or bracket) and recover the lost weight.
+const LEAK = /\b(?:target_weight|rest_seconds|split_day|estimated_minutes|coach_notes)\b|"\w+"\s*:|[{}[\]]/;
+export function cleanText(v) {
+  if (typeof v !== "string") return v;
+  const i = v.search(LEAK);
+  return (i === -1 ? v : v.slice(0, i)).replace(/[\s,;:]+$/, "").trim();
+}
+export function cleanPlan(plan) {
+  for (const k of ["title", "warmup", "cooldown", "coach_notes"]) {
+    if (k in plan) plan[k] = cleanText(plan[k]);
+  }
+  for (const ex of plan.exercises || []) {
+    const raw = [ex.notes, ex.equipment, ex.reps].filter((x) => typeof x === "string").join(" ");
+    if (ex.target_weight == null) {
+      const m = raw.match(/target_weight["']?\s*[:=]?\s*(\d+(?:\.\d+)?)/);
+      if (m) ex.target_weight = Number(m[1]);
+    }
+    for (const k of ["name", "equipment", "reps", "notes"]) {
+      if (k in ex) ex[k] = cleanText(ex[k]);
+    }
+    if (!ex.notes) delete ex.notes;
+  }
+  return plan;
 }
 
 // ---------- workouts ----------
