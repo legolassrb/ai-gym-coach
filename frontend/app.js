@@ -700,14 +700,14 @@ const cap = (x) => { const t = String(x ?? ""); return t.charAt(0).toUpperCase()
 const equipList = (txt) => String(txt ?? "").replace(/:/g, ",").split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 const equipKey = () => (state.equipTab === "home" ? "home_equipment" : "gym_equipment");
 
-const setIcon = (k) => `<span class="set-ico" aria-hidden="true">${SVG(SI[k])}</span>`;
+const setIcon = (k) => `<span class="st-ico" aria-hidden="true">${SVG(SI[k])}</span>`;
 // One row: a button when it opens something, a plain div when it holds its own control on the right.
 function setRow({ icon, label: name, value = "", sub = "", action = "", attrs = "", right = null }) {
-  const main = `${setIcon(icon)}<span class="set-main"><span class="set-label">${name}</span>${sub ? `<span class="set-sub">${sub}</span>` : ""}</span>`;
-  if (action) return `<button class="set-row" data-action="${action}" ${attrs}>${main}<span class="set-val">${value}</span>${ICON.chevron("set-chev")}</button>`;
-  return `<div class="set-row">${main}${right ?? ""}</div>`;
+  const main = `${setIcon(icon)}<span class="st-main"><span class="st-label">${name}</span>${sub ? `<span class="st-sub">${sub}</span>` : ""}</span>`;
+  if (action) return `<button class="st-row" data-action="${action}" ${attrs}>${main}<span class="st-val">${value}</span>${ICON.chevron("st-chev")}</button>`;
+  return `<div class="st-row">${main}${right ?? ""}</div>`;
 }
-const setGroup = (head, rows) => `<section class="set-section">${head ? `<h3 class="set-head">${head}</h3>` : ""}<div class="set-group">${rows.join("")}</div></section>`;
+const setGroup = (head, rows) => `<section class="st-section">${head ? `<h3 class="st-head">${head}</h3>` : ""}<div class="st-group">${rows.join("")}</div></section>`;
 const miniSeg = (name, opts, cur, action, key = "") => `<div class="seg-mini" role="radiogroup" aria-label="${name}">${opts.map(([v, t]) =>
   `<button role="radio" aria-checked="${v === cur}" data-action="${action}" ${key ? `data-k="${key}"` : ""} data-v="${v}">${t}</button>`).join("")}</div>`;
 const saveStatus = () => `<p class="save-status" id="save-status" aria-live="polite">${state.saveStatus === "saved" ? `${ICON.check()} Saved` : state.saveStatus === "saving" ? "Saving…" : ""}</p>`;
@@ -728,13 +728,13 @@ function renderSettings() {
     setRow({ icon: "notes", label: "Notes for the coach", value: s.notes ? "Edit" : "Add", action: "open", attrs: 'data-screen="settings-training"' }),
   ]) : '<div class="card"><span class="spinner"></span> Loading training settings…</div>';
   view.innerHTML = `${screenHead("Settings", "today")}
-    <section class="card set-profile">
-      <span class="set-avatar" aria-hidden="true">${esc(u.username.slice(0, 2).toUpperCase())}</span>
+    <section class="card st-profile">
+      <span class="st-avatar" aria-hidden="true">${esc(u.username.slice(0, 2).toUpperCase())}</span>
       <div class="grow"><h3>${esc(u.username)}</h3><div class="row" style="gap:8px"><span class="pill">${esc(u.role)}</span><span class="muted">Signed in</span></div></div>
     </section>
     ${training}
     ${setGroup("Appearance", [
-      setRow({ icon: "theme", label: "Theme", value: `<span class="set-dot" aria-hidden="true"></span>${esc(theme.name)}`, action: "open", attrs: 'data-screen="settings-theme"' }),
+      setRow({ icon: "theme", label: "Theme", value: `<span class="st-dot" aria-hidden="true"></span>${esc(theme.name)}`, action: "open", attrs: 'data-screen="settings-theme"' }),
       setRow({ icon: "visual", label: "Exercise visuals", sub: "On the live workout", right: miniSeg("Exercise visuals", [["figure", "Figure"], ["real", "Sketch"]], getVisuals(), "visuals") }),
     ])}
     ${setGroup("Music", [setRow({ icon: "music", label: "Spotify", sub: "Play, pause and skip from your workouts", right: '<span class="soon">Soon</span>' })])}
@@ -742,8 +742,8 @@ function renderSettings() {
       ...(isAdmin() ? [setRow({ icon: "admin", label: "Admin", sub: "Users and everyone's workout logs", action: "open", attrs: 'data-screen="admin"' })] : []),
       setRow({ icon: "install", label: "Install on iPhone", sub: "Safari → Share → Add to Home Screen" }),
     ])}
-    <button class="set-signout" data-action="logout">${SVG(SI.out)} Sign out</button>
-    <p class="muted set-foot">Changes save as you make them<br />Server: ${esc(apiBase().replace(/^https?:\/\//, ""))}</p>`;
+    <button class="st-signout" data-action="logout">${SVG(SI.out)} Sign out</button>
+    <p class="muted st-foot">Changes save as you make them<br />Server: ${esc(apiBase().replace(/^https?:\/\//, ""))}</p>`;
   ensure(["settings"]);
 }
 
@@ -773,32 +773,32 @@ function renderSettingsSub() {
     view.innerHTML = `${head}
       ${miniSeg("Where", [["gym", "Gym"], ["home", "Home"]], where, "equip-tab").replace('class="seg-mini"', 'class="seg-mini wide"')}
       <p class="muted">The coach only plans exercises you can do with this when you train ${where === "gym" ? "at the gym" : "at home"}.</p>
-      <div class="chips">${list.length ? list.map((x, i) => `<span class="chip">${esc(cap(x))}<button data-action="equip-del" data-i="${i}" aria-label="Remove ${esc(x)}">${SVG(SI.x)}</button></span>`).join("")
+      <div class="st-chips">${list.length ? list.map((x, i) => `<span class="st-chip">${esc(cap(x))}<button data-action="equip-del" data-i="${i}" aria-label="Remove ${esc(x)}">${SVG(SI.x)}</button></span>`).join("")
         : '<span class="muted">Nothing listed: the coach plans bodyweight exercises only.</span>'}</div>
       <div class="row equip-add"><input id="equip-new" class="grow" placeholder="Add equipment…" aria-label="Add equipment" autocomplete="off" />
         <button class="btn-primary icon-add" data-action="equip-add" aria-label="Add">${SVG(SI.plus)}</button></div>
-      ${ideas.length ? `<div><h3 class="set-head">Quick add</h3><div class="chips">${ideas.map((x) => `<button class="chip idea" data-action="equip-add" data-v="${esc(x)}">+ ${esc(x)}</button>`).join("")}</div></div>` : ""}
+      ${ideas.length ? `<div><h3 class="st-head">Quick add</h3><div class="st-chips">${ideas.map((x) => `<button class="st-chip idea" data-action="equip-add" data-v="${esc(x)}">+ ${esc(x)}</button>`).join("")}</div></div>` : ""}
       ${saveStatus()}`;
     return;
   }
   // training
   view.innerHTML = `${head}
     <p class="muted">The coach plans every workout from these. Changes save as you make them.</p>
-    <section class="set-section"><h3 class="set-head">Split</h3><div class="set-group" role="radiogroup" aria-label="Split">
-      ${Object.entries(SPLIT_NAMES).map(([v, t]) => `<button class="set-row radio" role="radio" aria-checked="${s.split === v}" data-action="set-setting" data-k="split" data-v="${v}">
-        <span class="set-main"><span class="set-label">${esc(t)}</span><span class="set-sub">${esc(SPLIT_INFO[v] ?? "")}</span></span><span class="radio-dot">${ICON.check()}</span></button>`).join("")}
+    <section class="st-section"><h3 class="st-head">Split</h3><div class="st-group" role="radiogroup" aria-label="Split">
+      ${Object.entries(SPLIT_NAMES).map(([v, t]) => `<button class="st-row radio" role="radio" aria-checked="${s.split === v}" data-action="set-setting" data-k="split" data-v="${v}">
+        <span class="st-main"><span class="st-label">${esc(t)}</span><span class="st-sub">${esc(SPLIT_INFO[v] ?? "")}</span></span><span class="radio-dot">${ICON.check()}</span></button>`).join("")}
     </div></section>
-    <section class="set-section"><h3 class="set-head">Goal</h3><div class="chips" role="radiogroup" aria-label="Goal">
-      ${GOALS.map((g) => `<button class="chip pick" role="radio" aria-checked="${s.goal === g}" data-action="set-setting" data-k="goal" data-v="${g}">${esc(cap(g))}</button>`).join("")}
+    <section class="st-section"><h3 class="st-head">Goal</h3><div class="st-chips" role="radiogroup" aria-label="Goal">
+      ${GOALS.map((g) => `<button class="st-chip pick" role="radio" aria-checked="${s.goal === g}" data-action="set-setting" data-k="goal" data-v="${g}">${esc(cap(g))}</button>`).join("")}
     </div></section>
-    <section class="set-section"><h3 class="set-head">Experience</h3>
+    <section class="st-section"><h3 class="st-head">Experience</h3>
       ${miniSeg("Experience", LEVELS.map((l) => [l, cap(l)]), s.experience, "set-setting", "experience").replace('class="seg-mini"', 'class="seg-mini wide"')}</section>
-    <section class="set-section"><h3 class="set-head">Days per week <span>${plural(Number(s.days_per_week), "day")}</span></h3>
+    <section class="st-section"><h3 class="st-head">Days per week <span>${plural(Number(s.days_per_week), "day")}</span></h3>
       <div class="day-pick" role="radiogroup" aria-label="Days per week">
         ${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button role="radio" aria-checked="${Number(s.days_per_week) === n}" class="${n <= s.days_per_week ? "on" : ""}" data-action="set-setting" data-k="days_per_week" data-v="${n}">${n}</button>`).join("")}
       </div></section>
-    <section class="set-section"><h3 class="set-head">Units</h3>${miniSeg("Units", [["kg", "kg"], ["lb", "lb"]], s.units, "set-setting", "units")}</section>
-    <section class="set-section"><h3 class="set-head"><label for="s-notes">Notes for the coach</label> <span>Optional</span></h3>
+    <section class="st-section"><h3 class="st-head">Units</h3>${miniSeg("Units", [["kg", "kg"], ["lb", "lb"]], s.units, "set-setting", "units")}</section>
+    <section class="st-section"><h3 class="st-head"><label for="s-notes">Notes for the coach</label> <span>Optional</span></h3>
       <textarea id="s-notes" placeholder="e.g. prefer dumbbells for pressing, want stronger pull-ups">${esc(s.notes)}</textarea></section>
     ${saveStatus()}`;
 }
